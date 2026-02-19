@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ley de Enfriamiento de Newton</title>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 20px auto; padding: 20px; background-color: #f4f4f9; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h2 { color: #333; text-align: center; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+        button { width: 100%; padding: 10px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #218838; }
+        #resultado { margin-top: 20px; padding: 10px; background-color: #e9ecef; border-left: 5px solid #28a745; display: none; }
+        #grafica { margin-top: 20px; width: 100%; height: 500px; }
+        .error { color: red; font-size: 0.9em; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Ley de Enfriamiento de Newton (calculadora)</h2>
+    <p>Modelo: <i>dT/dt = -k(T - Ta)</i></p>
+
+    <div class="input-group">
+        <label>Temperatura Inicial del Objeto (T0):</label>
+        <input type="number" id="t0" placeholder="Ej: 80">
+    </div>
+
+    <div class="input-group">
+        <label>Temperatura del Ambiente (Ta):</label>
+        <input type="number" id="ta" placeholder="Ej: 20">
+    </div>
+
+    <div class="input-group">
+        <label>Constante de Enfriamiento (k):</label>
+        <input type="number" id="k" placeholder="Ej: 0.1" step="0.01">
+        <span id="error-k" class="error">La constante k debe ser positiva.</span>
+    </div>
+
+    <div class="input-group">
+        <label>Tiempo Máximo a Simular (t):</label>
+        <input type="number" id="tiempo" placeholder="Ej: 50">
+        <span id="error-tiempo" class="error">El tiempo debe ser positivo.</span>
+    </div>
+
+    <button onclick="calcularYGraficar()">Calcular y Graficar</button>
+
+    <div id="resultado"></div>
+    <div id="grafica"></div>
+</div>
+
+<script>
+    function calcularYGraficar() {
+        // 1. Obtener y Validar Inputs
+        let T0 = parseFloat(document.getElementById('t0').value);
+        let Ta = parseFloat(document.getElementById('ta').value);
+        let k = parseFloat(document.getElementById('k').value);
+        let tMax = parseFloat(document.getElementById('tiempo').value);
+
+        let errorK = document.getElementById('error-k');
+        let errorTiempo = document.getElementById('error-tiempo');
+        let divResultado = document.getElementById('resultado');
+        
+        // Reset de errores
+        errorK.style.display = 'none';
+        errorTiempo.style.display = 'none';
+        divResultado.style.display = 'none';
+
+        let hayError = false;
+
+        if (isNaN(T0) || isNaN(Ta) || isNaN(k) || isNaN(tMax)) {
+            alert("Por favor, rellena todos los campos con números válidos.");
+            return;
+        }
+
+        if (k <= 0) { errorK.style.display = 'block'; hayError = true; }
+        if (tMax <= 0) { errorTiempo.style.display = 'block'; hayError = true; }
+
+        if (hayError) return;
+
+        // 2. Generar Datos (Solución Analítica)
+        // Fórmula: T(t) = Ta + (T0 - Ta) * e^(-kt)
+        let xValues = [];
+        let yValues = [];
+        let pasos = 100; // Resolución de la gráfica
+
+        for (let i = 0; i <= pasos; i++) {
+            let t = (tMax / pasos) * i;
+            let T = Ta + (T0 - Ta) * Math.exp(-k * t);
+            
+            xValues.push(t);
+            yValues.push(T);
+        }
+
+        // 3. Interpretación automática
+        let interpretacion = `<strong>Interpretación:</strong><br> 
+        El objeto inicia con una temperatura de <strong>${T0}°</strong>. 
+        Con el paso del tiempo, la temperatura decae exponencialmente acercándose asintóticamente 
+        a la temperatura ambiente de <strong>${Ta}°</strong>.`;
+        
+        divResultado.innerHTML = interpretacion;
+        divResultado.style.display = 'block';
+
+        // 4. Graficar usando Plotly
+        let traza1 = {
+            x: xValues,
+            y: yValues,
+            mode: 'lines',
+            name: 'Temp. Objeto',
+            line: {color: 'blue', width: 3}
+        };
+
+        let traza2 = {
+            x: [0, tMax],
+            y: [Ta, Ta],
+            mode: 'lines',
+            name: 'Temp. Ambiente',
+            line: {color: 'red', dash: 'dashdot'}
+        };
+
+        let layout = {
+            title: 'Curva de Enfriamiento',
+            xaxis: {title: 'Tiempo (t)'},
+            yaxis: {title: 'Temperatura (T)'}
+        };
+
+        Plotly.newPlot('grafica', [traza1, traza2], layout);
+    }
+</script>
+
+</body>
+</html>
